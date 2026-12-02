@@ -1,7 +1,7 @@
 name: CI
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
   pull_request:
 
 permissions:
@@ -19,6 +19,7 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
           cache: npm
+      - run: node scripts/plugin-version.mjs
       - run: npm ci
       - run: npm run lint
       - run: npm test

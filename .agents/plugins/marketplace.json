@@ -1,0 +1,19 @@
+{
+  "name": "cowork-mcp",
+  "interface": { "displayName": "cowork" },
+  "plugins": [
+    {
+      "name": "cowork-mcp",
+      "source": {
+        "source": "url",
+        "url": "https://github.com/team-cowork/cowork-mcp.git",
+        "ref": "main"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

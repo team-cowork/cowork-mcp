@@ -1,0 +1,17 @@
+{
+  "name": "cowork-mcp",
+  "version": "0.1.2",
+  "description": "Read, summarize, and reply to cowork threads",
+  "author": { "name": "team-cowork" },
+  "repository": "https://github.com/team-cowork/cowork-mcp",
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "cowork",
+    "shortDescription": "Read and reply to threads",
+    "longDescription": "Find cowork threads, read their messages, and post replies after you approve the draft.",
+    "developerName": "team-cowork",
+    "category": "Productivity",
+    "capabilities": ["Read", "Write"]
+  }
+}
