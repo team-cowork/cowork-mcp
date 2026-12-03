@@ -1,0 +1,10 @@
+{
+  "name": "cowork-mcp",
+  "version": "0.1.2",
+  "description": "Read, summarize, and reply to cowork threads",
+  "author": {
+    "name": "team-cowork"
+  },
+  "mcpServers": "./mcp_config.json",
+  "homepage": "https://github.com/team-cowork/cowork-mcp/blob/main/docs/plugins.md"
+}
