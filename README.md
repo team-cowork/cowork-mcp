@@ -42,4 +42,4 @@ Antigravity에서 설치된 플러그인을 켭니다. Antigravity CLI에서는 
 npx -y @team-cowork/cowork-mcp
 ```
 
-기존 설정의 `COWORK_API_URL`에는 gateway origin이 필요합니다. 서버 실행과 배포 절차는 [릴리스 문서](docs/releasing.md)에 있습니다.
+기존 설정의 `COWORK_API_URL`에는 gateway origin이 필요합니다. 플러그인 배포 절차는 [릴리스 문서](docs/releasing.md)에 있습니다.

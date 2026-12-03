@@ -16,7 +16,7 @@ async function main() {
     throw new CoworkError("COWORK_API_URL must be an HTTPS gateway origin. Loopback HTTP is allowed for local testing.");
   }
 
-  const server = createServer(new CoworkClient(url, { agentToken }));
+  const server = createServer(new CoworkClient(url, agentToken));
   await server.connect(new StdioServerTransport());
 }
 

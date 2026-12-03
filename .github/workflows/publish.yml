@@ -32,7 +32,8 @@ jobs:
           import { execFileSync } from "node:child_process";
           import { appendFileSync, readFileSync } from "node:fs";
 
-          const { version } = JSON.parse(readFileSync("package.json", "utf8"));
+          const { version } = JSON.parse(readFileSync(".claude-plugin/plugin.json", "utf8"));
+          const pkg = JSON.parse(readFileSync("package.json", "utf8"));
           const lock = JSON.parse(readFileSync("package-lock.json", "utf8"));
           const baseSha = process.env.BASE_SHA;
           const base = JSON.parse(execFileSync("git", ["show", `${baseSha}:package.json`], { encoding: "utf8" }));
@@ -41,22 +42,19 @@ jobs:
           const versionChanged = version !== base.version;
           const isReleasePr = /^release\b/i.test(process.env.PR_TITLE);
 
-          if (version !== lock.version || version !== lock.packages[""].version) {
-            throw new Error("package.json and package-lock.json must have the same version.");
+          if (version !== pkg.version || version !== lock.version || version !== lock.packages[""].version) {
+            throw new Error("Align package.json and package-lock.json with .claude-plugin/plugin.json.");
           }
           if (tagChanged !== versionChanged) {
-            throw new Error("Update the release tag and npm package version together.");
+            throw new Error("Update the release tag and plugin version together.");
           }
           if (!versionChanged) {
             if (isReleasePr || process.env.BASE_REF === "main") {
-              throw new Error("A PR to main must update the release tag and bump the package version.");
+              throw new Error("A PR to main must update the release tag and bump the plugin version.");
             }
             process.exit(0);
           }
 
-          if (!/^(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)$/.test(version)) {
-            throw new Error("Set the npm package version to a stable SemVer version.");
-          }
           const tag = readFileSync(tagFile, "utf8").trim();
           if (!/^v[1-9][0-9]{7}\.(?:0|[1-9][0-9]*)$/.test(tag)) {
             throw new Error("Set .github/release-tag to a tag in vYYYYMMDD.n format.");
@@ -80,7 +78,6 @@ jobs:
     permissions:
       contents: write
       id-token: write
-      packages: write
     concurrency:
       group: release-${{ needs.version.outputs.tag }}
     env:
@@ -115,23 +112,6 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm test
-      - uses: docker/setup-buildx-action@v4
-      - uses: docker/login-action@v4
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Publish container image
-        uses: docker/build-push-action@v7
-        with:
-          context: .
-          platforms: linux/amd64
-          push: true
-          tags: ghcr.io/team-cowork/cowork-mcp:${{ env.RELEASE_TAG }}
-          labels: |
-            org.opencontainers.image.source=https://github.com/team-cowork/cowork-mcp
-            org.opencontainers.image.revision=${{ github.sha }}
-            org.opencontainers.image.version=${{ env.RELEASE_TAG }}
       - name: Publish package to npm
         env:
           # npm uses OIDC trusted publishing first and falls back to this token. Leave NPM_TOKEN unset after bootstrap.

@@ -18,7 +18,7 @@ const token = (number) => data({ access_token: `mock-jwt-${number}`, expires_in:
 function mockClient(handler) {
   let now = 0;
   const waits = [];
-  const client = new CoworkClient(gateway, { agentToken: fakeAgentToken }, handler, async (ms) => {
+  const client = new CoworkClient(gateway, fakeAgentToken, handler, async (ms) => {
     waits.push(ms);
     now += ms;
   }, () => now);

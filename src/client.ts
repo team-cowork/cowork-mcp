@@ -3,7 +3,6 @@ import { z } from "zod";
 
 type Scope = "workspace:read" | "chat:read" | "chat:write";
 type AccessToken = { value: string; refreshAt: number };
-type Credentials = { agentToken: string } | { accessToken: string };
 
 const exchangePath = "/api/authorization/auth/agent-tokens/exchange";
 const exchangeResult = z.object({
@@ -29,7 +28,7 @@ export class CoworkClient {
 
   constructor(
     private readonly baseUrl: URL,
-    private readonly credentials: Credentials,
+    private readonly agentToken: string,
     private readonly fetchRequest = fetch,
     private readonly wait: (ms: number) => Promise<unknown> = sleep,
     private readonly now = Date.now,
@@ -47,12 +46,12 @@ export class CoworkClient {
     await response.body?.cancel().catch(() => undefined);
   }
 
-  private async exchange(agentToken: string): Promise<AccessToken> {
+  private async exchange(): Promise<AccessToken> {
     for (let attempt = 0; ; attempt++) {
       const startedAt = this.now();
       const response = await this.send(exchangePath, {
         method: "POST",
-        headers: { "X-Cowork-Agent-Token": agentToken },
+        headers: { "X-Cowork-Agent-Token": this.agentToken },
       }).catch(() => {
         throw new CoworkError("Could not reach cowork to exchange the agent token.");
       });
@@ -85,11 +84,8 @@ export class CoworkClient {
   }
 
   private getToken(): Promise<AccessToken> {
-    if ("accessToken" in this.credentials) {
-      return Promise.resolve({ value: this.credentials.accessToken, refreshAt: Infinity });
-    }
     if (this.token && this.token.refreshAt > this.now()) return Promise.resolve(this.token);
-    this.exchangeInFlight ??= this.exchange(this.credentials.agentToken)
+    this.exchangeInFlight ??= this.exchange()
       .then((token) => (this.token = token))
       .finally(() => { this.exchangeInFlight = undefined; });
     return this.exchangeInFlight;
@@ -118,16 +114,16 @@ export class CoworkClient {
         continue;
       }
       if (response.ok) return readJson(response);
-      if (response.status === 403) throw await forbidden(response, scope);
       await this.release(response);
+
       if (response.status === 401) {
-        if ("accessToken" in this.credentials) {
-          throw new CoworkError("Cowork rejected the access token (HTTP 401). Reconnect to cowork.");
-        }
         if (this.token === token) this.token = undefined;
         if (refreshed) throw new CoworkError("Cowork rejected the refreshed access token (HTTP 401).");
         refreshed = true;
         continue;
+      }
+      if (response.status === 403) {
+        throw new CoworkError(`Cowork denied this request (HTTP 403). Required scope: ${scope}. Check the token scope and your cowork permissions.`);
       }
       if (response.status === 429) {
         await this.waitForRateLimit(response, retries++, 6_000);
@@ -139,19 +135,6 @@ export class CoworkClient {
       }
       throw new CoworkError(`Cowork request failed (HTTP ${response.status}).`);
     }
-  }
-}
-
-async function forbidden(response: Response, scope: Scope): Promise<CoworkError> {
-  const payload = z.object({ data: z.object({ reason: z.string() }) })
-    .safeParse(await response.json().catch(() => undefined));
-  switch (payload.data?.data.reason) {
-    case "TEAM_AGENT_ACCESS_DISABLED":
-      return new CoworkError("This team has disabled agent access. Ask a team administrator to allow agent access.");
-    case "TEAM_AGENT_WRITE_DISABLED":
-      return new CoworkError("This team has disabled agent writes. Ask a team administrator to allow agent writes.");
-    default:
-      return new CoworkError(`Cowork denied this request (HTTP 403). Required scope: ${scope}. Check the token scope and your cowork permissions.`);
   }
 }
 
