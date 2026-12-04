@@ -23,7 +23,11 @@ export class SessionStore {
     const release = await lockfile.lock(this.file, {
       realpath: false, stale: 30_000, retries: { retries: 80, minTimeout: 100, maxTimeout: 500 },
     }).catch(() => { throw new CoworkError("Could not lock the local cowork session. Try again."); });
-    try { return await operation(); } finally { await release(); }
+    try {
+      return await operation();
+    } finally {
+      await release().catch(() => console.error("Could not release the local cowork session lock."));
+    }
   }
 
   private async read(): Promise<OAuthSession> {

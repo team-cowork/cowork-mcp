@@ -3,6 +3,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import lockfile from "proper-lockfile";
 import { authorizationUrl, parseLoginScope } from "../dist/login.js";
 import { discover } from "../dist/oauth.js";
 import { SessionStore } from "../dist/session.js";
@@ -54,6 +55,19 @@ test("discovery keeps OAuth endpoints on the configured gateway", async (t) => {
     token_endpoint: "https://other.example/token",
   }));
   await assert.rejects(discover(gateway), /Invalid cowork OAuth endpoint/);
+});
+
+test("a failed unlock preserves the session result and the original session error", async (t) => {
+  const sessions = new SessionStore(gateway, await directory(t));
+  await sessions.save(expired);
+  t.mock.method(lockfile, "lock", async () => async () => { throw new Error("unlock failed"); });
+  const warning = t.mock.method(console, "error", () => {});
+  t.mock.method(globalThis, "fetch", async () => token());
+
+  assert.equal((await sessions.access()).value, "new");
+  const missing = new SessionStore(gateway, await directory(t));
+  await assert.rejects(missing.access(), /No readable session/);
+  assert.equal(warning.mock.callCount(), 2);
 });
 
 test("two session stores share a rotation even when both receive a 401 for the old access token", async (t) => {
