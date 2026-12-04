@@ -15,11 +15,9 @@ MCP 호스트가 `PATH`에서 `cowork-mcp`를 찾을 수 있어야 합니다. `C
 | 설치한 CLI | 인증 방법 |
 | --- | --- |
 | npm 버전 `0.1.2` | 호스트 환경에 `COWORK_AGENT_TOKEN`을 설정합니다. |
-| 브라우저 로그인을 지원하는 CLI | 같은 사용자 계정과 gateway 주소로 터미널에서 `cowork-mcp login`을 한 번 실행합니다. `COWORK_AGENT_TOKEN`이 설정되어 있으면 CLI가 그 토큰을 우선 사용합니다. |
+| npm 버전 `0.2.0` 이상 | 같은 사용자 계정과 gateway 주소로 터미널에서 `cowork-mcp login`을 한 번 실행합니다. `COWORK_AGENT_TOKEN`이 설정되어 있으면 CLI가 그 토큰을 우선 사용합니다. |
 
 ## 호스트에 플러그인 등록
-
-아래 설치 명령은 플러그인이 `main`에 반영된 후 사용할 수 있습니다.
 
 **Claude Code**
 
