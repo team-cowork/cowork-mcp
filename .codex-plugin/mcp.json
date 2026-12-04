@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "cowork": {
+      "command": "cowork-mcp",
+      "args": [],
+      "env_vars": [
+        "COWORK_API_URL",
+        "COWORK_AGENT_TOKEN",
+        "XDG_STATE_HOME",
+        "LOCALAPPDATA"
+      ]
+    }
+  }
+}
