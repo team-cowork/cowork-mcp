@@ -1,0 +1,8 @@
+{
+  "name": "cowork-mcp",
+  "displayName": "cowork",
+  "version": "0.2.0",
+  "description": "Read, summarize, and reply to cowork threads",
+  "author": { "name": "team-cowork" },
+  "repository": "https://github.com/team-cowork/cowork-mcp"
+}

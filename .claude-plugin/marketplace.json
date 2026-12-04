@@ -1,0 +1,12 @@
+{
+  "name": "cowork-mcp",
+  "description": "Use cowork threads from Claude Code",
+  "owner": { "name": "team-cowork" },
+  "plugins": [
+    {
+      "name": "cowork-mcp",
+      "source": "./",
+      "description": "Read, summarize, and reply to cowork threads"
+    }
+  ]
+}

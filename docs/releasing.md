@@ -11,3 +11,5 @@
 npm 인증에는 trusted publishing(OIDC)을 사용합니다. npm 패키지 설정의 Trusted Publisher에 저장소 `team-cowork/cowork-mcp`와 워크플로 `publish.yml`을 등록합니다. `NPM_TOKEN` 시크릿은 패키지가 아직 없어 trusted publisher를 등록할 수 없는 첫 게시에만 씁니다. 첫 게시가 끝나면 이 시크릿과 npm 토큰을 삭제합니다.
 
 npm 게시 후 GitHub 릴리스 생성에 실패하면 같은 워크플로 실행을 다시 실행합니다. npm에 게시된 패키지가 이번 실행에서 만든 패키지와 같으면 GitHub 릴리스 생성을 이어서 진행합니다.
+
+게시한 CLI의 플러그인 연결은 [로컬 MCP 플러그인 설치](plugins.md)에 따라 확인합니다.
