@@ -2,7 +2,8 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { z } from "zod";
 
 type Scope = "workspace:read" | "chat:read" | "chat:write";
-type AccessToken = { value: string; refreshAt: number };
+export type AccessToken = { value: string; refreshAt: number };
+type TokenProvider = (rejected?: string) => Promise<AccessToken>;
 
 const exchangePath = "/api/authorization/auth/agent-tokens/exchange";
 const exchangeResult = z.object({
@@ -28,7 +29,7 @@ export class CoworkClient {
 
   constructor(
     private readonly baseUrl: URL,
-    private readonly agentToken: string,
+    private readonly credential: string | TokenProvider,
     private readonly fetchRequest = fetch,
     private readonly wait: (ms: number) => Promise<unknown> = sleep,
     private readonly now = Date.now,
@@ -46,12 +47,12 @@ export class CoworkClient {
     await response.body?.cancel().catch(() => undefined);
   }
 
-  private async exchange(): Promise<AccessToken> {
+  private async exchange(agentToken: string): Promise<AccessToken> {
     for (let attempt = 0; ; attempt++) {
       const startedAt = this.now();
       const response = await this.send(exchangePath, {
         method: "POST",
-        headers: { "X-Cowork-Agent-Token": this.agentToken },
+        headers: { "X-Cowork-Agent-Token": agentToken },
       }).catch(() => {
         throw new CoworkError("Could not reach cowork to exchange the agent token.");
       });
@@ -83,9 +84,10 @@ export class CoworkClient {
     await this.wait(delay);
   }
 
-  private getToken(): Promise<AccessToken> {
+  private getToken(rejected?: string): Promise<AccessToken> {
     if (this.token && this.token.refreshAt > this.now()) return Promise.resolve(this.token);
-    this.exchangeInFlight ??= this.exchange()
+    this.exchangeInFlight ??= (typeof this.credential === "string"
+      ? this.exchange(this.credential) : this.credential(rejected))
       .then((token) => (this.token = token))
       .finally(() => { this.exchangeInFlight = undefined; });
     return this.exchangeInFlight;
@@ -93,11 +95,11 @@ export class CoworkClient {
 
   async request(path: string, scope: Scope, body?: object): Promise<unknown> {
     const payload = body === undefined ? undefined : JSON.stringify(body);
-    let refreshed = false;
+    let rejected: string | undefined;
     let retries = 0;
 
     for (;;) {
-      const token = await this.getToken();
+      const token = await this.getToken(rejected);
       const headers = new Headers({ Authorization: `Bearer ${token.value}` });
       if (payload !== undefined) headers.set("Content-Type", "application/json");
 
@@ -118,8 +120,8 @@ export class CoworkClient {
 
       if (response.status === 401) {
         if (this.token === token) this.token = undefined;
-        if (refreshed) throw new CoworkError("Cowork rejected the refreshed access token (HTTP 401).");
-        refreshed = true;
+        if (rejected) throw new CoworkError("Cowork rejected the refreshed access token (HTTP 401).");
+        rejected = token.value;
         continue;
       }
       if (response.status === 403) {
